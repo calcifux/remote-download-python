@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a defect in remote-download
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report! Please fill in the fields below so we can reproduce it quickly.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code snippet that triggers it (remove any secrets/credentials).
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: traceback
+    attributes:
+      label: Traceback / logs
+      description: Full traceback if there is one.
+      render: shell
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend
+      description: Which origin is involved?
+      options:
+        - Core (RemoteDownload / request / copy)
+        - HttpOrigin
+        - FtpOrigin
+        - HttpxOrigin
+        - S3Origin
+        - AzureBlobOrigin
+        - GcsOrigin
+        - SftpOrigin
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: remote-download version
+      description: "Output of: python -c \"import remote_download; print(remote_download.__version__)\""
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.14.5"
+    validations:
+      required: true

@@ -1,0 +1,57 @@
+name: CI
+
+# Runs the same guardrails as locally on every push to main and every PR:
+# format, lint, types, tests, build, and a clean-install smoke test of the wheel.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel stale runs of the same ref when a new push arrives.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format + Lint + Types + Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install uv (with Python 3.14 + cache)
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      # --all-extras: install every optional backend (boto3, azure, gcs, paramiko,
+      # httpx) so the full test suite runs. --frozen: reproducible from uv.lock.
+      - name: Sync dependencies (all extras + dev, reproducible with the lock)
+        run: uv sync --frozen --all-extras
+
+      # Guardrails in separate steps so it is obvious at a glance which one fails.
+      - name: Ruff format (check only)
+        run: uv run ruff format --check .
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Mypy (strict)
+        run: uv run mypy
+
+      - name: Pytest
+        run: uv run pytest
+
+      # --- Packaging gates: the wheel builds and imports cleanly in isolation ---
+      - name: Build (uv build -> sdist + wheel)
+        run: uv build
+
+      - name: Smoke install (clean venv from the built wheel)
+        run: |
+          uv venv /tmp/rd-smoke
+          uv pip install --python /tmp/rd-smoke/bin/python dist/*.whl
+          # The dependency-free core (stdlib HttpOrigin + FtpOrigin) must import with NO extras.
+          /tmp/rd-smoke/bin/python -c "import remote_download; print('remote-download', remote_download.__version__)"
+          /tmp/rd-smoke/bin/python -c "from remote_download import RemoteDownload, HttpOrigin, FtpOrigin; print('core import OK')"

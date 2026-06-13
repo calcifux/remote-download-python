@@ -1,0 +1,109 @@
+# Build backend: hatchling packages the importable code under src/remote_download.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Single-source version: hatch reads __version__ from src/remote_download/__init__.py.
+[tool.hatch.version]
+path = "src/remote_download/__init__.py"
+
+[project]
+name = "remote-download"
+dynamic = ["version"]
+description = "Stream remote content OUT of any origin (S3/MinIO, Azure Blob, GCS, SFTP, FTP, HTTP) to any sink through one tiny, framework-agnostic API. The read-side twin of remote-upload."
+readme = "README.md"
+authors = [{ name = "Carlos Guillermo Reyes Ramiro (@Calcifux)" }]
+license = "MIT"
+license-files = ["LICENSE"]
+# Python versions: matched to milpa-super-framework (>=3.14).
+requires-python = ">=3.14"
+keywords = ["download", "s3", "minio", "azure-blob", "gcs", "sftp", "ftp", "http", "storage", "streaming"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: System :: Archiving",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+# The core (HttpOrigin + FtpOrigin) is dependency-free: pure stdlib.
+dependencies = []
+
+# Cloud / SSH / enterprise-HTTP backends are optional. Install only what you use:
+#   pip install "remote-download[s3]"   /   uv add "remote-download[all]"
+[project.optional-dependencies]
+s3 = ["boto3>=1.34"]
+azure = ["azure-storage-blob>=12.19"]
+gcs = ["google-cloud-storage>=2.14"]
+sftp = ["paramiko>=3.4"]
+httpx = ["httpx>=0.27"]
+all = [
+    "remote-download[s3]",
+    "remote-download[azure]",
+    "remote-download[gcs]",
+    "remote-download[sftp]",
+    "remote-download[httpx]",
+]
+
+[project.urls]
+Homepage = "https://github.com/calcifux/remote-download-python"
+Repository = "https://github.com/calcifux/remote-download-python"
+Changelog = "https://github.com/calcifux/remote-download-python/blob/main/CHANGELOG.md"
+Issues = "https://github.com/calcifux/remote-download-python/issues"
+
+# Wheel: ship only the importable package.
+[tool.hatch.build.targets.wheel]
+packages = ["src/remote_download"]
+
+# Sdist: explicit allowlist -- a publishable sdist needs only what builds the wheel.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/remote_download", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.15",
+    "mypy>=2.1",
+]
+
+# ---------------------------------------------------------------------------
+# pytest: fast unit tests, no network (cloud backends are tested with mocks /
+# injected clients). tests/ mirrors the package layout.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --import-mode=importlib"
+
+# ---------------------------------------------------------------------------
+# Ruff: lint + format. line-length 120; E501 is the formatter's job.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+# Guardrail: every module declares `from __future__ import annotations`.
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+
+# ---------------------------------------------------------------------------
+# MyPy strict over the shipped code (src). Tests stay free (mocks vs strict).
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src/remote_download"]
+mypy_path = "src"
+
+# Optional backend SDKs ship without (or with partial) type stubs.
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*", "paramiko.*", "azure.*", "google.*", "httpx.*"]
+ignore_missing_imports = true
