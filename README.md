@@ -234,6 +234,43 @@ RemoteDownload.from_(origin).write_to_file("/tmp/report.pdf")
 
 The richer twin of the stdlib `HttpOrigin`: transport-level retries, `Bearer` / `Basic` auth, granular timeouts and an optional forward `proxy`. Pass an existing `httpx.Client` via `client=...` to reuse a connection pool.
 
+## Framework integrations
+
+Optional one-line adapters stream an origin straight to an HTTP response — chunked, resources released on completion, and `TerminalDownloadError` / `RetryableDownloadError` mapped to `404` / `502`. Each lives behind its own extra:
+
+```bash
+pip install "remote-download[fastapi]"   # or [flask] / [django]
+```
+
+```python
+# FastAPI / Starlette  — use a sync `def` so the transfer runs in the threadpool
+from remote_download import S3Origin
+from remote_download.integrations.fastapi import attachment
+
+@app.get("/files/{key:path}")
+def download(key: str):
+    return attachment(S3Origin(bucket="my-bucket", key=key), filename=key.rsplit("/", 1)[-1])
+```
+
+```python
+# Flask
+from remote_download.integrations.flask import attachment
+
+@app.get("/files/<path:key>")
+def download(key):
+    return attachment(S3Origin(bucket="my-bucket", key=key), filename=key.rsplit("/", 1)[-1])
+```
+
+```python
+# Django
+from remote_download.integrations.django import attachment
+
+def download(request, key):
+    return attachment(S3Origin(bucket="my-bucket", key=key), filename=key.rsplit("/", 1)[-1])
+```
+
+Use `inline(origin, filename=...)` instead of `attachment(...)` to display in the browser rather than force a download. Not on this list (plain WSGI/ASGI, a CLI, a task queue)? You need no adapter — use the core `write_to` / `write_to_file` / `as_stream` directly. Under the hood every adapter is a thin wrapper over the framework-neutral `remote_download.integrations._base.prepare(origin)`.
+
 ## Concepts
 
 The library is built around a single port (`DownloadOrigin`) and a small set of plain data types. Implement the port and you can read bytes from anything.

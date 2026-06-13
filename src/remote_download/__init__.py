@@ -39,7 +39,7 @@ from .progress import ProgressListener
 from .request import RemoteDownloadRequest
 from .result import DownloadResult
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 if TYPE_CHECKING:
     from .origins.azure import AzureBlobOrigin

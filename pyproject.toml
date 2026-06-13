@@ -41,12 +41,19 @@ azure = ["azure-storage-blob>=12.19"]
 gcs = ["google-cloud-storage>=2.14"]
 sftp = ["paramiko>=3.4"]
 httpx = ["httpx>=0.27"]
+# Optional web-framework adapters (remote_download.integrations.<framework>).
+fastapi = ["fastapi>=0.110"]
+flask = ["flask>=3.0"]
+django = ["django>=4.2"]
 all = [
     "remote-download[s3]",
     "remote-download[azure]",
     "remote-download[gcs]",
     "remote-download[sftp]",
     "remote-download[httpx]",
+    "remote-download[fastapi]",
+    "remote-download[flask]",
+    "remote-download[django]",
 ]
 
 [project.urls]
@@ -103,7 +110,7 @@ strict = true
 files = ["src/remote_download"]
 mypy_path = "src"
 
-# Optional backend SDKs ship without (or with partial) type stubs.
+# Optional backend SDKs / frameworks ship without (or with partial) type stubs.
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "paramiko.*", "azure.*", "google.*", "httpx.*"]
+module = ["boto3.*", "botocore.*", "paramiko.*", "azure.*", "google.*", "httpx.*", "django.*"]
 ignore_missing_imports = true

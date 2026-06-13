@@ -18,6 +18,9 @@ _OPTIONAL_BACKENDS = {
     "test_gcs_origin.py": "google.cloud.storage",
     "test_sftp_origin.py": "paramiko",
     "test_httpx_origin.py": "httpx",
+    "test_integration_fastapi.py": "fastapi",
+    "test_integration_flask.py": "flask",
+    "test_integration_django.py": "django",
 }
 
 
